@@ -110,11 +110,12 @@ public class XNAButton : XNAControl
 
         HoverSoundEffect?.Play();
 
+        AnimationMode = ButtonAnimationMode.HIGHLIGHT;
+
         if (HoverTexture != null)
         {
             IdleTextureAlpha = 0.5f;
             HoverTextureAlpha = 0.75f;
-            AnimationMode = ButtonAnimationMode.HIGHLIGHT;
         }
     }
 
@@ -127,11 +128,12 @@ public class XNAButton : XNAControl
         if (!AllowClick)
             return;
 
+        AnimationMode = ButtonAnimationMode.RETURN;
+
         if (HoverTexture != null)
         {
             IdleTextureAlpha = 0.75f;
             HoverTextureAlpha = 0.5f;
-            AnimationMode = ButtonAnimationMode.RETURN;
         }
     }
 
@@ -245,7 +247,7 @@ public class XNAButton : XNAControl
 
         float alphaRate = AlphaRate * (float)(gameTime.ElapsedGameTime.TotalMilliseconds / 10.0);
 
-        if (AnimationMode == ButtonAnimationMode.HIGHLIGHT)
+        if (AnimationMode == ButtonAnimationMode.HIGHLIGHT && HoverTexture != null)
         {
             IdleTextureAlpha -= alphaRate;
             if (IdleTextureAlpha < 0.0f)
