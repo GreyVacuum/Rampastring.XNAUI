@@ -80,6 +80,14 @@ public class XNADropDown : XNAControl
         }
     }
 
+    /// <summary>
+    /// Whether the drop-down takes the mouse wheel for itself, so that a scroll panel
+    /// hosting it must not consume the wheel. True when the user can change the
+    /// drop-down; derived classes that also react to the wheel in other states
+    /// (for example through an inline input box) override this.
+    /// </summary>
+    public virtual bool HandlesMouseWheel => AllowDropDown;
+
     private int _selectedIndex = -1;
 
     /// <summary>

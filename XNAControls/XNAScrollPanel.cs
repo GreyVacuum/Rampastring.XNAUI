@@ -578,10 +578,10 @@ public class XNAScrollPanel : XNAPanel
     {
         foreach (var child in control.Children)
         {
-            // Only an interactive drop-down takes the wheel away from the panel;
-            // locked, hidden or disabled ones must not create a wheel dead zone.
+            // Only a drop-down that uses the wheel takes it away from the panel;
+            // hidden or disabled ones must not create a wheel dead zone.
             if (child is XNADropDown dropDown &&
-                dropDown.AllowDropDown &&
+                dropDown.HandlesMouseWheel &&
                 dropDown.Visible &&
                 dropDown.Enabled &&
                 dropDown.GetWindowRectangle().Contains(cursor.Location))
