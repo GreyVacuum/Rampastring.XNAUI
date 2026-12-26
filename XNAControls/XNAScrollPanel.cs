@@ -618,7 +618,10 @@ public class XNAScrollPanel : XNAPanel
     
     public override void Update(GameTime gameTime)
     {
-        if (IsActive && AllowKeyboardInput)
+        // A focused text box (including the inline input box of a drop-down) owns the
+        // arrow keys: scrolling here would also steal its keyboard focus and cancel
+        // its editing (e.g. the keyboard value adjustment of an integer input box).
+        if (IsActive && AllowKeyboardInput && WindowManager.SelectedControl is not XNATextBox)
         {
             bool up = Keyboard.IsKeyHeldDown(Keys.Up);
             bool down = Keyboard.IsKeyHeldDown(Keys.Down);
