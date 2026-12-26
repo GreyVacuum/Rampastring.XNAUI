@@ -43,6 +43,15 @@ public class XNAScrollPanel : XNAPanel
     /// </summary>
     public bool AllowKeyboardInput { get; set; } = true;
 
+    /// <summary>
+    /// Whether the panel is scrolled by the mouse wheel.
+    /// Disabled with INI: AllowMouseWheelScroll=No (the wheel then always goes to the
+    /// child control under the cursor). Even when enabled, the panel leaves the wheel
+    /// to a drop-down under the cursor, so that drop-downs and numeric input boxes can
+    /// change their value with the wheel instead of the panel consuming the event.
+    /// </summary>
+    public bool AllowMouseWheelScroll { get; set; } = true;
+
     private bool _canHandleScrollWheel = true;
 
     /// <summary>
@@ -416,6 +425,9 @@ public class XNAScrollPanel : XNAPanel
             case "AllowKeyboardInput":
                 AllowKeyboardInput = Conversions.BooleanFromString(value, AllowKeyboardInput);
                 return;
+            case "AllowMouseWheelScroll":
+                AllowMouseWheelScroll = Conversions.BooleanFromString(value, AllowMouseWheelScroll);
+                return;
             case "AllowScroll":
                 string[] arr = value.Split(',');
                 AllowScroll = (
@@ -509,6 +521,9 @@ public class XNAScrollPanel : XNAPanel
     
     private void HorizontalScrollBar_MouseScrolledHorizontally(object sender, InputEventArgs inputEventArgs)
     {
+        if (!AllowMouseWheelScroll)
+            return;
+
         inputEventArgs.Handled = true;
         
         CurrentViewPosition = CurrentViewPosition with { X = CurrentViewPosition.X - Cursor.HorizontalScrollWheelValue * ScrollStep };
@@ -516,6 +531,9 @@ public class XNAScrollPanel : XNAPanel
 
     private void HorizontalScrollBar_MouseScrolled(object sender, InputEventArgs inputEventArgs)
     {
+        if (!AllowMouseWheelScroll)
+            return;
+
         inputEventArgs.Handled = true;
         
         CurrentViewPosition = CurrentViewPosition with { X = CurrentViewPosition.X - Cursor.ScrollWheelValue * ScrollStep };
@@ -523,6 +541,9 @@ public class XNAScrollPanel : XNAPanel
 
     private void VerticalScrollBar_MouseScrolled(object sender, InputEventArgs inputEventArgs)
     {
+        if (!AllowMouseWheelScroll)
+            return;
+
         inputEventArgs.Handled = true;
         
         CurrentViewPosition = CurrentViewPosition with { Y = CurrentViewPosition.Y - Cursor.ScrollWheelValue * ScrollStep };
@@ -532,10 +553,12 @@ public class XNAScrollPanel : XNAPanel
     {
         base.OnPreviewMouseScrolled(inputEventArgs);
 
-        if (!CanHandleScrollWheel)
+        // Don't consume the wheel when wheel scrolling is disabled or when it is over a
+        // drop-down, so that the drop-down (and numeric input box) receives it.
+        if (!AllowMouseWheelScroll || !CanHandleScrollWheel)
             return;
 
-        if (CursorOverlapsOpenDropdown())
+        if (CursorOverlapsDropDown())
             return;
 
         inputEventArgs.Handled = true;
@@ -546,22 +569,27 @@ public class XNAScrollPanel : XNAPanel
             CurrentViewPosition = CurrentViewPosition with { Y = CurrentViewPosition.Y - Cursor.ScrollWheelValue * ScrollStep };
     }
 
-    private bool CursorOverlapsOpenDropdown()
+    private bool CursorOverlapsDropDown()
     {
-        return CursorOverlapsOpenDropdown(ContentPanel, Cursor);
+        return CursorOverlapsDropDown(ContentPanel, Cursor);
     }
 
-    private static bool CursorOverlapsOpenDropdown(XNAControl control, Cursor cursor)
+    private static bool CursorOverlapsDropDown(XNAControl control, Cursor cursor)
     {
         foreach (var child in control.Children)
         {
-            if (child is XNADropDown dd && dd.DropDownState != DropDownState.CLOSED)
+            // Only an interactive drop-down takes the wheel away from the panel;
+            // locked, hidden or disabled ones must not create a wheel dead zone.
+            if (child is XNADropDown dropDown &&
+                dropDown.AllowDropDown &&
+                dropDown.Visible &&
+                dropDown.Enabled &&
+                dropDown.GetWindowRectangle().Contains(cursor.Location))
             {
-                if (dd.GetWindowRectangle().Contains(cursor.Location))
-                    return true;
+                return true;
             }
 
-            if (CursorOverlapsOpenDropdown(child, cursor))
+            if (CursorOverlapsDropDown(child, cursor))
                 return true;
         }
 
@@ -572,6 +600,9 @@ public class XNAScrollPanel : XNAPanel
     {
         base.OnPreviewMouseScrolledHorizontally(inputEventArgs);
 
+        if (!AllowMouseWheelScroll)
+            return;
+
         inputEventArgs.Handled = true;
 
         CurrentViewPosition = CurrentViewPosition with { X = CurrentViewPosition.X - Cursor.HorizontalScrollWheelValue * ScrollStep };
@@ -579,6 +610,14 @@ public class XNAScrollPanel : XNAPanel
 
     public override void OnMouseScrolled(InputEventArgs inputEventArgs)
     {
+        // The drop-down under the cursor owns the wheel even when it cannot use it
+        // (e.g. the first / last item is selected), so the panel must not scroll.
+        if (!AllowMouseWheelScroll || CursorOverlapsDropDown())
+        {
+            base.OnMouseScrolled(inputEventArgs);
+            return;
+        }
+
         inputEventArgs.Handled = true;
         
         // scroll horizontally if no vertical scroll needed to ease the life of users without horizontal scroll
@@ -593,6 +632,12 @@ public class XNAScrollPanel : XNAPanel
     
     public override void OnMouseScrolledHorizontally(InputEventArgs inputEventArgs)
     {
+        if (!AllowMouseWheelScroll)
+        {
+            base.OnMouseScrolledHorizontally(inputEventArgs);
+            return;
+        }
+
         inputEventArgs.Handled = true;
         
         CurrentViewPosition = CurrentViewPosition with { X = CurrentViewPosition.X - Cursor.HorizontalScrollWheelValue * ScrollStep };
